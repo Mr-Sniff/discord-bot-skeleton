@@ -3,6 +3,7 @@ require "net/http"
 require "json"
 
 require_relative "quote_book"
+require_relative "omröstning"
 
 
 token = File.read("token.txt").strip
@@ -39,6 +40,10 @@ bot.message(start_with: "!hund") do |event|
   end
 end
 
+
+
+
+
 book = QuoteBook.new
 
 bot.message(start_with: "!citat ny") do |event|
@@ -55,5 +60,40 @@ bot.message(content: "!citat") do |event|
     event.respond("Citatboken är tom.")
   end
 end
+
+omröstning = nil
+
+bot.message(start_with: "!omröstning") do |event|
+  input = event.content.delete_prefix("!omröstning").strip.split(";")
+  input.map! {|e| e.strip}
+  fråga, *alternativ = input
+
+  omröstning = Omröstning.new(fråga, alternativ)
+
+  output = fråga + " "
+  alternativ.each_with_index { |e, i|  
+    output += "\n#{i}. #{e}"
+  }
+
+  puts output
+  event.respond(output)
+end
+
+bot.message(start_with: "!rösta") do |event|
+  input = event.content.delete_prefix("!rösta").strip
+  antal_röster = omröstning.rösta(Integer(input))
+  output = "Du har röstat på: #{input}. Den har nu #{antal_röster} röster"
+  event.respond(output)
+end
+
+bot.message(start_with: "!resultat") do |event|
+  event.respond(omröstning.resultat)
+end
+
+bot.message(start_with: "!avsluta") do |event|
+  event.respond("#{omröstning.resultat} \n \n AVSLUTAD")
+  omröstning = nil
+end
+
 
 bot.run
