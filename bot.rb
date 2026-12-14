@@ -16,27 +16,26 @@ end
 
 bot.message(start_with: "!hund") do |event|
   ras = event.content.delete_prefix("!hund").strip.downcase
-  body = ""
+
+  url = if ras.empty?
+    "https://dog.ceo/api/breeds/image/random"
+  else
+    "https://dog.ceo/api/breed/#{ras}/images/random"
+  end
+
   begin
-    body = if ras.empty? 
-      Net::HTTP.get(URI("https://dog.ceo/api/breeds/image/random"))
-    else
-      body = Net::HTTP.get(URI("https://dog.ceo/api/breed/#{ras}/images/random"))
-    end
-  rescue
+    response = Net::HTTP.get(URI(url))
+  rescue SocketError
     event.respond("Jag kan inte nå hundarna just nu")
   end
 
-  data = JSON.parse(body)
+  data = JSON.parse(response)
 
-  begin
-    if body == "" then raise end
-    if data["code"] == 404 then raise end
-
+  if data["status"] == "success"
     event.respond(data["message"])
     pp data
-  rescue
-    event.respond("jag kan inte hitta den rasen just nu")
+  else
+    event.respond("Jag kan inte hitta den rasen just nu")
   end
 end
 
